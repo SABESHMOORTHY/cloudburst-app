@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 2 - Weather Integration | Weather Alert System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container {
+            max-width: 1000px; margin: 0 auto; background: white;
+            border-radius: 15px; box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white; padding: 30px; text-align: center;
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; font-weight: 300; }
+        .content { padding: 40px; }
+        .weather-section { margin-bottom: 30px; }
+        .section-title {
+            font-size: 1.4em; color: #333; margin-bottom: 15px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .status-indicator {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: #ddd; transition: all 0.3s ease;
+        }
+        .status-indicator.success { background: #28a745; box-shadow: 0 0 10px rgba(40, 167, 69, 0.5); }
+        .status-indicator.error { background: #dc3545; box-shadow: 0 0 10px rgba(220, 53, 69, 0.5); }
+        .status-indicator.loading { background: #ffc107; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .weather-card {
+            background: #f8f9fa; border-radius: 10px; padding: 25px;
+            margin-bottom: 20px; border-left: 4px solid #4facfe;
+        }
+        .btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white; border: none; padding: 12px 25px;
+            border-radius: 25px; cursor: pointer; font-size: 1em;
+            transition: all 0.3s ease; margin: 5px;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4); }
+        .btn:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #333; }
+        .input-group input {
+            width: 100%; padding: 12px; border: 2px solid #e9ecef;
+            border-radius: 8px; font-size: 1em; transition: border-color 0.3s ease;
+        }
+        .input-group input:focus {
+            outline: none; border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+        .weather-display {
+            background: #e8f4f8; border-radius: 8px; padding: 20px;
+            margin: 15px 0; display: grid; grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+        .weather-item {
+            background: white; padding: 15px; border-radius: 8px;
+            text-align: center; border: 1px solid #e9ecef;
+        }
+        .weather-item h4 { color: #495057; margin-bottom: 10px; }
+        .weather-value { font-size: 1.5em; font-weight: bold; color: #2c5aa0; }
+        .risk-indicator {
+            padding: 15px; border-radius: 8px; margin: 15px 0;
+            text-align: center; font-weight: bold; font-size: 1.2em;
+        }
+        .risk-low { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .risk-medium { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .risk-high { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .risk-extreme { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; animation: flash 2s infinite; }
+        @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        .api-key-section {
+            background: #fff3cd; border: 1px solid #ffeaa7;
+            border-radius: 8px; padding: 20px; margin-bottom: 30px;
+        }
+        .forecast-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px; margin-top: 20px;
+        }
+        .forecast-item {
+            background: white; padding: 15px; border-radius: 8px;
+            border: 1px solid #e9ecef; text-align: center;
+        }
+        .error-message { background: #f8d7da; color: #721c24; padding: 12px; border-radius: 8px; margin: 10px 0; }
+        .success-message { background: #d4edda; color: #155724; padding: 12px; border-radius: 8px; margin: 10px 0; }
+        .info-message { background: #d1ecf1; color: #0c5460; padding: 12px; border-radius: 8px; margin: 10px 0; }
+        @media (max-width: 768px) {
+            .weather-display { grid-template-columns: 1fr; }
+            .forecast-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌦️ Module 2: Weather Integration</h1>
+            <p>Real-Time Global Weather & Cloudburst Detection</p>
+        </div>
+
+        <div class="content">
+            <!-- API Key Configuration -->
+            <div class="api-key-section">
+                <h3>🔑 OpenWeather API Configuration</h3>
+                <div class="input-group">
+                    <label for="api-key">Enter your OpenWeather API Key:</label>
+                    <input type="text" id="api-key" placeholder="Get free API key from openweathermap.org">
+                </div>
+                <button class="btn" onclick="saveApiKey()">💾 Save API Key</button>
+                <button class="btn" onclick="testApiKey()">🧪 Test API Key</button>
+                <div class="info-message">
+                    <strong>Get Free API Key:</strong> Visit <a href="https://openweathermap.org/api" target="_blank">openweathermap.org/api</a> 
+                    to get your free API key (1000 calls/day limit)<br>
+                    <strong>Note:</strong> This module uses real-time OpenWeather API data with climate-specific cloudburst risk assessment for accurate tropical and monsoon region analysis.
+                </div>
+            </div>
+
+            <!-- Location Input -->
+            <div class="weather-section">
+                <h2 class="section-title">
+                    <span class="status-indicator" id="location-status"></span>
+                    📍 Select Location
+                </h2>
+                <div class="weather-card">
+                    <div class="input-group">
+                        <label for="location-input">City Name or Coordinates:</label>
+                        <input type="text" id="location-input" placeholder="Try: Mumbai, Madurai, Berlin, Hawaii, New York, US or 19.0760,72.8777">
+                    </div>
+                    <div class="info-message">
+                        <strong>Supported Formats:</strong><br>
+                        • City only: "Mumbai", "Berlin", "Hawaii"<br>
+                        • City, Country: "New York, US", "London, UK"<br>
+                        • Coordinates: "19.0760,72.8777" (Mumbai), "3.1390,101.6869" (Kuala Lumpur)
+                    </div>
+                    <button class="btn" onclick="getCurrentLocation()">🛰️ Use My Location</button>
+                    <button class="btn" onclick="getWeatherData()">🌤️ Get Weather</button>
+                </div>
+            </div>
+
+            <!-- Current Weather Display -->
+            <div class="weather-section">
+                <h2 class="section-title">
+                    <span class="status-indicator" id="weather-status"></span>
+                    🌡️ Current Weather
+                </h2>
+                <div class="weather-card">
+                    <div id="current-weather" style="display: none;">
+                        <div class="weather-display">
+                            <div class="weather-item">
+                                <h4>Temperature</h4>
+                                <div class="weather-value" id="temperature">--°C</div>
+                            </div>
+                            <div class="weather-item">
+                                <h4>Humidity</h4>
+                                <div class="weather-value" id="humidity">--%</div>
+                            </div>
+                            <div class="weather-item">
+                                <h4>Wind Speed</h4>
+                                <div class="weather-value" id="wind-speed">-- km/h</div>
+                            </div>
+                            <div class="weather-item">
+                                <h4>Pressure</h4>
+                                <div class="weather-value" id="pressure">-- hPa</div>
+                            </div>
+                            <div class="weather-item">
+                                <h4>Visibility</h4>
+                                <div class="weather-value" id="visibility">-- km</div>
+                            </div>
+                            <div class="weather-item">
+                                <h4>Condition</h4>
+                                <div class="weather-value" id="condition">--</div>
+                            </div>
+                        </div>
+                        <div id="risk-assessment" class="risk-indicator">
+                            Cloudburst Risk: <span id="risk-level">Unknown</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weather Forecast -->
+            <div class="weather-section">
+                <h2 class="section-title">
+                    <span class="status-indicator" id="forecast-status"></span>
+                    📊 5-Day Forecast
+                </h2>
+                <div class="weather-card">
+                    <div id="forecast-display" class="forecast-grid" style="display: none;">
+                        <!-- Forecast items will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div id="messages-container"></div>
+        </div>
+    </div>
+
+    <script>
+        let apiKey = localStorage.getItem('openweather_api_key') || '2f7cec5b724d5092f097e438d8810262';
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('api-key').value = apiKey;
+            localStorage.setItem('openweather_api_key', apiKey);
+            showMessage('Default API key loaded and ready to use', 'success');
+            showMessage('Module 2 - Weather Integration initialized with permanent API key', 'info');
+        });
+
+        function showMessage(message, type = 'info') {
+            const container = document.getElementById('messages-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `${type}-message`;
+            messageDiv.textContent = message;
+            container.appendChild(messageDiv);
+            setTimeout(() => {
+                if (messageDiv.parentNode) messageDiv.parentNode.removeChild(messageDiv);
+            }, 5000);
+        }
+
+        function updateStatus(elementId, status) {
+            const indicator = document.getElementById(elementId);
+            indicator.className = `status-indicator ${status}`;
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('api-key').value.trim();
+            if (key) {
+                apiKey = key;
+                localStorage.setItem('openweather_api_key', key);
+                showMessage('API key saved successfully', 'success');
+            } else {
+                showMessage('Please enter a valid API key', 'error');
+            }
+        }
+
+        async function testApiKey() {
+            const key = document.getElementById('api-key').value.trim();
+            if (!key) {
+                showMessage('Please enter an API key first', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=London&appid=${key}`);
+                if (response.ok) {
+                    showMessage('API key is valid!', 'success');
+                    apiKey = key;
+                    localStorage.setItem('openweather_api_key', key);
+                } else {
+                    showMessage('Invalid API key', 'error');
+                }
+            } catch (error) {
+                showMessage('Error testing API key', 'error');
+            }
+        }
+
+        function getCurrentLocation() {
+            if (!navigator.geolocation) {
+                showMessage('Geolocation not supported', 'error');
+                return;
+            }
+
+            updateStatus('location-status', 'loading');
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    document.getElementById('location-input').value = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+                    updateStatus('location-status', 'success');
+                    showMessage(`Location detected: ${lat.toFixed(4)}, ${lon.toFixed(4)}`, 'success');
+                },
+                (error) => {
+                    updateStatus('location-status', 'error');
+                    showMessage('Failed to get location', 'error');
+                }
+            );
+        }
+
+        async function getWeatherData() {
+            if (!apiKey) {
+                showMessage('Please enter and save your API key first', 'error');
+                return;
+            }
+
+            const location = document.getElementById('location-input').value.trim();
+            if (!location) {
+                showMessage('Please enter a location', 'error');
+                return;
+            }
+
+            updateStatus('weather-status', 'loading');
+            updateStatus('forecast-status', 'loading');
+
+            try {
+                let weatherData = null;
+                let weatherUrl = '';
+
+                // Try different location formats
+                if (location.includes(',') && !isNaN(location.split(',')[0])) {
+                    // Coordinates format
+                    const [lat, lon] = location.split(',').map(coord => coord.trim());
+                    weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`;
+                } else {
+                    // City name format - try multiple variations
+                    const locationVariations = [
+                        location,
+                        `${location},IN`, // Add India country code
+                        `${location},US`, // Add US country code
+                        `${location},UK`, // Add UK country code
+                        location.replace(/\s+/g, ''), // Remove spaces
+                        location.toLowerCase(),
+                        location.charAt(0).toUpperCase() + location.slice(1).toLowerCase()
+                    ];
+
+                    for (const locationVar of locationVariations) {
+                        try {
+                            weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(locationVar)}&appid=${apiKey}&units=metric`;
+                            const response = await fetch(weatherUrl);
+                            
+                            if (response.ok) {
+                                weatherData = await response.json();
+                                break;
+                            } else if (response.status === 404) {
+                                continue; // Try next variation
+                            } else {
+                                throw new Error(`API Error: ${response.status}`);
+                            }
+                        } catch (fetchError) {
+                            if (locationVar === locationVariations[locationVariations.length - 1]) {
+                                throw fetchError; // Last attempt failed
+                            }
+                            continue;
+                        }
+                    }
+                }
+
+                // If city name search failed, try coordinates search
+                if (!weatherData) {
+                    const response = await fetch(weatherUrl);
+                    if (!response.ok) {
+                        if (response.status === 404) {
+                            throw new Error(`Location "${location}" not found. Try: "City, Country" format or coordinates "lat,lon"`);
+                        } else if (response.status === 401) {
+                            throw new Error('Invalid API key. Please check your OpenWeather API key.');
+                        } else {
+                            throw new Error(`API Error: ${response.status} - ${response.statusText}`);
+                        }
+                    }
+                    weatherData = await response.json();
+                }
+
+                displayCurrentWeather(weatherData);
+                
+                // Get forecast using same coordinates
+                const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${weatherData.coord.lat}&lon=${weatherData.coord.lon}&appid=${apiKey}&units=metric`;
+                
+                try {
+                    const forecastResponse = await fetch(forecastUrl);
+                    if (forecastResponse.ok) {
+                        const forecastData = await forecastResponse.json();
+                        displayForecast(forecastData);
+                        updateStatus('forecast-status', 'success');
+                    } else {
+                        showMessage('Forecast data unavailable', 'info');
+                        updateStatus('forecast-status', 'error');
+                    }
+                } catch (forecastError) {
+                    showMessage('Forecast data unavailable', 'info');
+                    updateStatus('forecast-status', 'error');
+                }
+
+                updateStatus('weather-status', 'success');
+                
+            } catch (error) {
+                updateStatus('weather-status', 'error');
+                updateStatus('forecast-status', 'error');
+                showMessage(`Error: ${error.message}`, 'error');
+                
+                // Provide helpful suggestions
+                if (error.message.includes('not found')) {
+                    showMessage('Try these formats: "Mumbai", "New York, US", "London, UK", or coordinates "19.0760,72.8777"', 'info');
+                }
+            }
+        }
+
+        function displayCurrentWeather(data) {
+            // Display basic weather data
+            document.getElementById('temperature').textContent = `${Math.round(data.main.temp)}°C`;
+            document.getElementById('humidity').textContent = `${data.main.humidity}%`;
+            document.getElementById('wind-speed').textContent = `${Math.round(data.wind.speed * 3.6)} km/h`;
+            document.getElementById('pressure').textContent = `${data.main.pressure} hPa`;
+            document.getElementById('visibility').textContent = `${(data.visibility / 1000).toFixed(1)} km`;
+            document.getElementById('condition').textContent = data.weather[0].description;
+
+            // Assess cloudburst risk with enhanced algorithm
+            const risk = assessCloudburstRisk(data);
+            const riskElement = document.getElementById('risk-assessment');
+            riskElement.className = `risk-indicator risk-${risk.level.toLowerCase()}`;
+            
+            // Enhanced risk display with climate information
+            document.getElementById('risk-level').innerHTML = `
+                ${risk.level} (${risk.score}/100)<br>
+                <small>Climate: ${risk.climate} | Location: ${risk.location}</small><br>
+                <small>Risk Factors: ${risk.factors.slice(0, 3).join(', ')}</small>
+            `;
+
+            document.getElementById('current-weather').style.display = 'block';
+            
+            // Enhanced success message with real-time timestamp
+            const timestamp = new Date().toLocaleString();
+            showMessage(`Real-time weather data loaded for ${data.name}, ${data.sys.country} at ${timestamp}`, 'success');
+            
+            // Log detailed risk assessment for debugging
+            console.log('Cloudburst Risk Assessment:', {
+                location: `${data.name}, ${data.sys.country}`,
+                coordinates: `${data.coord.lat}, ${data.coord.lon}`,
+                climate: risk.climate,
+                riskLevel: risk.level,
+                score: risk.score,
+                factors: risk.factors,
+                weatherData: {
+                    temp: data.main.temp,
+                    humidity: data.main.humidity,
+                    pressure: data.main.pressure,
+                    windSpeed: data.wind.speed * 3.6,
+                    condition: data.weather[0].description
+                }
+            });
+        }
+
+        function displayForecast(data) {
+            const forecastContainer = document.getElementById('forecast-display');
+            forecastContainer.innerHTML = '';
+
+            // Group by day (take one forecast per day)
+            const dailyForecasts = {};
+            data.list.forEach(item => {
+                const date = new Date(item.dt * 1000).toDateString();
+                if (!dailyForecasts[date]) {
+                    dailyForecasts[date] = item;
+                }
+            });
+
+            Object.values(dailyForecasts).slice(0, 5).forEach(item => {
+                const date = new Date(item.dt * 1000);
+                const forecastItem = document.createElement('div');
+                forecastItem.className = 'forecast-item';
+                forecastItem.innerHTML = `
+                    <h4>${date.toLocaleDateString()}</h4>
+                    <div style="font-size: 2em; margin: 10px 0;">${getWeatherIcon(item.weather[0].main)}</div>
+                    <div><strong>${Math.round(item.main.temp)}°C</strong></div>
+                    <div>${item.weather[0].description}</div>
+                    <div>💧 ${item.main.humidity}%</div>
+                `;
+                forecastContainer.appendChild(forecastItem);
+            });
+
+            document.getElementById('forecast-display').style.display = 'grid';
+        }
+
+        function assessCloudburstRisk(data) {
+            let score = 0;
+            const factors = [];
+            
+            // Get location coordinates for climate-specific assessment
+            const lat = data.coord.lat;
+            const lon = data.coord.lon;
+            const isTropical = Math.abs(lat) < 23.5; // Between Tropics of Cancer and Capricorn
+            const isMonsoonal = isTropical && (
+                (lat >= 5 && lat <= 35 && lon >= 60 && lon <= 140) || // Asian monsoon region
+                (lat >= -20 && lat <= 20 && lon >= 90 && lon <= 150)   // Southeast Asian monsoon
+            );
+
+            // Enhanced Humidity Assessment (0-35 points)
+            const humidity = data.main.humidity;
+            if (isTropical) {
+                // Tropical regions: Higher baseline risk due to high humidity
+                if (humidity > 85) { score += 35; factors.push(`Extreme tropical humidity (${humidity}%)`); }
+                else if (humidity > 75) { score += 25; factors.push(`Very high tropical humidity (${humidity}%)`); }
+                else if (humidity > 65) { score += 15; factors.push(`High tropical humidity (${humidity}%)`); }
+                else if (humidity > 55) { score += 8; factors.push(`Moderate tropical humidity (${humidity}%)`); }
+            } else {
+                // Temperate regions: Standard assessment
+                if (humidity > 90) { score += 30; factors.push(`Very high humidity (${humidity}%)`); }
+                else if (humidity > 80) { score += 20; factors.push(`High humidity (${humidity}%)`); }
+                else if (humidity > 70) { score += 10; factors.push(`Moderate humidity (${humidity}%)`); }
+            }
+
+            // Enhanced Pressure Assessment (0-30 points)
+            const pressure = data.main.pressure;
+            const seaLevelPressure = pressure; // OpenWeather provides sea level pressure
+            if (isTropical) {
+                // Tropical regions: Lower pressure thresholds
+                if (seaLevelPressure < 1008) { score += 30; factors.push(`Very low tropical pressure (${pressure} hPa)`); }
+                else if (seaLevelPressure < 1012) { score += 20; factors.push(`Low tropical pressure (${pressure} hPa)`); }
+                else if (seaLevelPressure < 1015) { score += 12; factors.push(`Below normal tropical pressure (${pressure} hPa)`); }
+            } else {
+                if (seaLevelPressure < 1000) { score += 25; factors.push(`Very low pressure (${pressure} hPa)`); }
+                else if (seaLevelPressure < 1005) { score += 15; factors.push(`Low pressure (${pressure} hPa)`); }
+                else if (seaLevelPressure < 1010) { score += 8; factors.push(`Below normal pressure (${pressure} hPa)`); }
+            }
+
+            // Enhanced Wind Assessment (0-25 points)
+            const windSpeed = data.wind.speed * 3.6; // Convert to km/h
+            if (windSpeed > 60) { score += 25; factors.push(`Severe winds (${windSpeed.toFixed(1)} km/h)`); }
+            else if (windSpeed > 40) { score += 18; factors.push(`Very strong winds (${windSpeed.toFixed(1)} km/h)`); }
+            else if (windSpeed > 25) { score += 12; factors.push(`Strong winds (${windSpeed.toFixed(1)} km/h)`); }
+            else if (windSpeed > 15) { score += 6; factors.push(`Moderate winds (${windSpeed.toFixed(1)} km/h)`); }
+
+            // Enhanced Weather Condition Assessment (0-25 points)
+            const condition = data.weather[0].main.toLowerCase();
+            const description = data.weather[0].description.toLowerCase();
+            
+            if (condition.includes('thunderstorm')) {
+                if (description.includes('heavy')) { score += 25; factors.push('Heavy thunderstorm activity'); }
+                else { score += 18; factors.push('Thunderstorm activity'); }
+            } else if (condition.includes('rain')) {
+                if (description.includes('heavy') || description.includes('extreme')) { 
+                    score += 20; factors.push('Heavy rainfall detected'); 
+                } else if (description.includes('moderate')) { 
+                    score += 12; factors.push('Moderate rainfall'); 
+                } else { 
+                    score += 8; factors.push('Light rainfall'); 
+                }
+            } else if (condition.includes('drizzle')) {
+                score += 5; factors.push('Drizzle conditions');
+            }
+
+            // Temperature Assessment - Climate Specific (0-15 points)
+            const temp = data.main.temp;
+            if (isTropical) {
+                // Tropical: High temps with high humidity = higher risk
+                if (temp >= 28 && temp <= 35) { score += 15; factors.push(`High tropical temperature (${temp}°C)`); }
+                else if (temp >= 25 && temp <= 32) { score += 10; factors.push(`Warm tropical temperature (${temp}°C)`); }
+            } else {
+                // Temperate: Moderate temps optimal for cloudbursts
+                if (temp >= 15 && temp <= 30) { score += 10; factors.push(`Optimal temperature for convection (${temp}°C)`); }
+                else if (temp >= 10 && temp <= 35) { score += 5; factors.push(`Moderate temperature (${temp}°C)`); }
+            }
+
+            // Seasonal and Regional Modifiers (0-10 points)
+            const currentMonth = new Date().getMonth() + 1; // 1-12
+            if (isMonsoonal) {
+                // Monsoon season risk (June-September for Asian monsoon)
+                if (currentMonth >= 6 && currentMonth <= 9) {
+                    score += 10; factors.push('Peak monsoon season');
+                } else if (currentMonth >= 4 && currentMonth <= 11) {
+                    score += 5; factors.push('Monsoon-influenced period');
+                }
+            }
+
+            // Additional tropical risk factors
+            if (isTropical && humidity > 80 && temp > 25) {
+                score += 8; factors.push('High tropical convection potential');
+            }
+
+            // Determine risk level with climate-adjusted thresholds
+            let level;
+            if (isTropical) {
+                // Tropical regions: Higher baseline risk, adjusted thresholds
+                if (score >= 60) level = 'EXTREME';
+                else if (score >= 35) level = 'HIGH';
+                else if (score >= 20) level = 'MEDIUM';
+                else level = 'LOW';
+            } else {
+                // Temperate regions: Standard thresholds
+                if (score >= 70) level = 'EXTREME';
+                else if (score >= 45) level = 'HIGH';
+                else if (score >= 25) level = 'MEDIUM';
+                else level = 'LOW';
+            }
+
+            return { 
+                level, 
+                score: Math.min(score, 100), // Cap at 100
+                factors,
+                climate: isTropical ? (isMonsoonal ? 'Tropical Monsoon' : 'Tropical') : 'Temperate',
+                location: `${data.name}, ${data.sys.country}`
+            };
+        }
+
+        function getWeatherIcon(condition) {
+            const icons = {
+                'Clear': '☀️', 'Clouds': '☁️', 'Rain': '🌧️',
+                'Drizzle': '🌦️', 'Thunderstorm': '⛈️', 'Snow': '❄️',
+                'Mist': '🌫️', 'Fog': '🌫️', 'Haze': '🌫️'
+            };
+            return icons[condition] || '🌤️';
+        }
+    </script>
+</body>
+</html>

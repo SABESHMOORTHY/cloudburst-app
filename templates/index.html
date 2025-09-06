@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudBurst Alert - Weather Safety System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Location Permission Modal -->
+    <div id="locationModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="fas fa-map-marker-alt"></i>
+                <h2>Enable Location Access</h2>
+            </div>
+            <div class="modal-body">
+                <p>To provide accurate weather alerts and cloudburst predictions, we need access to your location.</p>
+                <div class="permission-benefits">
+                    <div class="benefit">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Real-time safety alerts</span>
+                    </div>
+                    <div class="benefit">
+                        <i class="fas fa-bolt"></i>
+                        <span>Instant emergency notifications</span>
+                    </div>
+                    <div class="benefit">
+                        <i class="fas fa-phone"></i>
+                        <span>Auto-contact emergency services</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="enableLocation" class="btn btn-primary">
+                    <i class="fas fa-check"></i> Enable Location
+                </button>
+                <button id="denyLocation" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Not Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Alert Modal -->
+    <div id="emergencyModal" class="modal emergency-modal">
+        <div class="modal-content emergency-content">
+            <div class="emergency-header">
+                <div class="alert-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h2 id="emergencyTitle">WEATHER ALERT</h2>
+            </div>
+            <div class="emergency-body">
+                <p id="emergencyMessage">Weather alert message will appear here</p>
+                <div class="emergency-actions">
+                    <button id="callEmergency" class="btn btn-emergency">
+                        <i class="fas fa-phone"></i> Call Emergency Services
+                    </button>
+                    <button id="shareLocation" class="btn btn-warning">
+                        <i class="fas fa-share-alt"></i> Share My Location
+                    </button>
+                </div>
+            </div>
+            <div class="emergency-footer">
+                <button id="closeEmergency" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Close Alert
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div class="app-container">
+        <!-- Header -->
+        <nav class="navbar">
+            <div class="nav-content">
+                <div class="nav-brand">
+                    <i class="fas fa-cloud-rain"></i>
+                    <span>Weather Prediction & CloudBurst Detection</span>
+                </div>
+                <div class="nav-controls">
+                    <button class="nav-btn" onclick="showManualInput()">
+                        <i class="fas fa-keyboard"></i>
+                        Manual Weather Input
+                    </button>
+                    <button class="nav-btn" onclick="showLiveWeather()">
+                        <i class="fas fa-satellite"></i>
+                        Live Weather
+                    </button>
+                </div>
+                <div class="nav-status">
+                    <div class="status-indicator" id="connectionStatus">
+                        <i class="fas fa-circle"></i>
+                        <span>Connected</span>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Dashboard -->
+        <main class="dashboard">
+            <!-- Weather Status Card -->
+            <div class="weather-card">
+                <div class="weather-header">
+                    <h2><i class="fas fa-thermometer-half"></i> Current Weather</h2>
+                    <div class="last-updated">
+                        <i class="fas fa-clock"></i>
+                        <span id="lastUpdated">Never</span>
+                    </div>
+                </div>
+                
+                <div class="weather-content">
+                    <div class="weather-main">
+                        <div class="temperature">
+                            <span id="currentTemp">--</span>°C
+                        </div>
+                        <div class="weather-icon">
+                            <i id="weatherIcon" class="fas fa-question"></i>
+                        </div>
+                        <div class="weather-desc">
+                            <span id="weatherDescription">Loading...</span>
+                        </div>
+                    </div>
+                    
+                    <div class="weather-details">
+                        <div class="detail-item">
+                            <i class="fas fa-eye"></i>
+                            <span>Feels like</span>
+                            <strong id="feelsLike">--°C</strong>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-tint"></i>
+                            <span>Humidity</span>
+                            <strong id="humidity">--%</strong>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-wind"></i>
+                            <span>Wind</span>
+                            <strong id="windSpeed">-- km/h</strong>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-compress-arrows-alt"></i>
+                            <span>Pressure</span>
+                            <strong id="pressure">-- mb</strong>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-eye"></i>
+                            <span>Visibility</span>
+                            <strong id="visibility">-- km</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weather Prediction Card -->
+            <div class="risk-card">
+                <div class="risk-header">
+                    <h2><i class="fas fa-brain"></i> Weather Prediction Analysis</h2>
+                </div>
+                <div class="risk-content">
+                    <div class="prediction-result" id="predictionResult">
+                        <div class="weather-type" id="weatherType">
+                            <i class="fas fa-question"></i>
+                            <span>ANALYZING...</span>
+                        </div>
+                        <div class="prediction-confidence">
+                            <span>Confidence: </span>
+                            <strong id="confidence">--</strong>
+                        </div>
+                    </div>
+                    <div class="prediction-details">
+                        <div class="weather-analysis">
+                            <h4>Analysis Parameters:</h4>
+                            <div class="factor-grid">
+                                <div class="factor-item">
+                                    <span class="factor-label">Temperature:</span>
+                                    <span class="factor-value" id="riskTemp">--</span>
+                                </div>
+                                <div class="factor-item">
+                                    <span class="factor-label">Humidity:</span>
+                                    <span class="factor-value" id="riskHumidity">--</span>
+                                </div>
+                                <div class="factor-item">
+                                    <span class="factor-label">Wind Speed:</span>
+                                    <span class="factor-value" id="riskWind">--</span>
+                                </div>
+                                <div class="factor-item">
+                                    <span class="factor-label">Pressure:</span>
+                                    <span class="factor-value" id="riskPressure">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risk Assessment Card -->
+            <div class="risk-card">
+                <div class="risk-header">
+                    <h2><i class="fas fa-shield-alt"></i> Cloudburst Risk Assessment</h2>
+                </div>
+                
+                <div class="risk-content">
+                    <div class="risk-level" id="riskLevel">
+                        <div class="risk-indicator unknown">
+                            <div class="risk-circle">
+                                <i class="fas fa-question"></i>
+                            </div>
+                            <div class="risk-text">
+                                <span class="level">UNKNOWN</span>
+                                <span class="confidence">Analyzing...</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="risk-details">
+                        <div class="risk-factors">
+                            <h3>Risk Factors</h3>
+                            <div id="riskFactors" class="factors-list">
+                                <div class="factor">
+                                    <i class="fas fa-spinner fa-spin"></i>
+                                    <span>Analyzing weather conditions...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flood Risk Assessment Card -->
+            <div class="flood-risk-card">
+                <div class="flood-risk-header">
+                    <h2><i class="fas fa-water"></i> Flood Risk Assessment</h2>
+                    <div class="flood-status" id="floodStatus">
+                        <i class="fas fa-circle"></i>
+                        <span>Analyzing...</span>
+                    </div>
+                </div>
+                
+                <div class="flood-risk-content">
+                    <div class="flood-level" id="floodLevel">
+                        <div class="flood-indicator unknown">
+                            <div class="flood-circle">
+                                <i class="fas fa-question"></i>
+                            </div>
+                            <div class="flood-text">
+                                <span class="level">UNKNOWN</span>
+                                <span class="area-info">Checking area...</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flood-details" id="floodDetails">
+                        <div class="flood-factors">
+                            <h4>Flood Risk Factors:</h4>
+                            <div id="floodFactors" class="factors-list">
+                                <div class="factor">
+                                    <i class="fas fa-spinner fa-spin"></i>
+                                    <span>Analyzing flood conditions...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Location & Map Card -->
+            <div class="location-card">
+                <div class="location-header">
+                    <h2><i class="fas fa-map-marker-alt"></i> Location</h2>
+                    <div class="location-search">
+                        <div class="search-container">
+                            <input type="text" id="citySearch" class="search-input" placeholder="Search city or country (e.g., London, Mumbai, Tokyo)">
+                            <button class="search-btn" onclick="searchByCity()">
+                                <i class="fas fa-search"></i>
+                                Search
+                            </button>
+                        </div>
+                        <div class="selected-location" id="selectedLocation" style="display: none;">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span id="selectedLocationName">No location selected</span>
+                        </div>
+                    </div>
+                    <div class="location-controls">
+                        <select id="locationSelect" class="location-dropdown">
+                            <option value="current">Current Location</option>
+                            <option value="28.6139,77.2090">New Delhi, India</option>
+                            <option value="19.0760,72.8777">Mumbai, India</option>
+                            <option value="13.0827,80.2707">Chennai, India</option>
+                            <option value="12.9716,77.5946">Bangalore, India</option>
+                            <option value="22.5726,88.3639">Kolkata, India</option>
+                            <option value="40.7128,-74.0060">New York, USA</option>
+                            <option value="51.5074,-0.1278">London, UK</option>
+                            <option value="35.6762,139.6503">Tokyo, Japan</option>
+                            <option value="-33.8688,151.2093">Sydney, Australia</option>
+                            <option value="48.8566,2.3522">Paris, France</option>
+                            <option value="custom">Custom Location</option>
+                        </select>
+                        <button id="refreshLocation" class="btn btn-icon">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="location-content">
+                    <div class="location-info">
+                        <div class="coordinates">
+                            <div class="coord-item">
+                                <span>Latitude:</span>
+                                <strong id="latitude">--</strong>
+                            </div>
+                            <div class="coord-item">
+                                <span>Longitude:</span>
+                                <strong id="longitude">--</strong>
+                            </div>
+                        </div>
+                        <div class="location-address">
+                            <i class="fas fa-map-pin"></i>
+                            <span id="locationAddress">Location not available</span>
+                        </div>
+                        
+                        
+                        <!-- Test Notification Button -->
+                        <div class="test-controls">
+                            <button id="testNotification" class="btn btn-warning">
+                                <i class="fas fa-bell"></i> Test Notification System
+                            </button>
+                            <button id="testSevereAlert" class="btn btn-emergency">
+                                <i class="fas fa-exclamation-triangle"></i> Test Severe Alert
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="map-container">
+                        <div id="map" class="map-placeholder">
+                            <i class="fas fa-map"></i>
+                            <span>Map will load after location access</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Emergency Contacts Card -->
+            <div class="emergency-card">
+                <div class="emergency-header">
+                    <h2><i class="fas fa-phone"></i> Emergency Contacts</h2>
+                    <div class="emergency-status">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Ready to assist</span>
+                    </div>
+                </div>
+                
+                <div class="emergency-content">
+                    <div class="emergency-contacts">
+                        <div class="contact-item" data-number="102">
+                            <div class="contact-icon ambulance">
+                                <i class="fas fa-ambulance"></i>
+                            </div>
+                            <div class="contact-info">
+                                <span class="contact-name">Ambulance</span>
+                                <span class="contact-number">102</span>
+                            </div>
+                            <button class="btn btn-call">
+                                <i class="fas fa-phone"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="contact-item" data-number="101">
+                            <div class="contact-icon fire">
+                                <i class="fas fa-fire-extinguisher"></i>
+                            </div>
+                            <div class="contact-info">
+                                <span class="contact-name">Fire Service</span>
+                                <span class="contact-number">101</span>
+                            </div>
+                            <button class="btn btn-call">
+                                <i class="fas fa-phone"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="contact-item" data-number="100">
+                            <div class="contact-icon police">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="contact-info">
+                                <span class="contact-name">Police</span>
+                                <span class="contact-number">100</span>
+                            </div>
+                            <button class="btn btn-call">
+                                <i class="fas fa-phone"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="contact-item" data-number="1078">
+                            <div class="contact-icon disaster">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="contact-info">
+                                <span class="contact-name">Disaster Helpline</span>
+                                <span class="contact-number">1078</span>
+                            </div>
+                            <button class="btn btn-call">
+                                <i class="fas fa-phone"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="contact-item" data-number="1070">
+                            <div class="contact-icon flood">
+                                <i class="fas fa-water"></i>
+                            </div>
+                            <div class="contact-info">
+                                <span class="contact-name">Flood Helpline</span>
+                                <span class="contact-number">1070</span>
+                            </div>
+                            <button class="btn btn-call">
+                                <i class="fas fa-phone"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="emergency-actions">
+                        <button id="notifyAllEmergency" class="btn btn-emergency-full">
+                            <i class="fas fa-broadcast-tower"></i>
+                            Notify All Emergency Services
+                        </button>
+                        <button id="shareLocationEmergency" class="btn btn-warning">
+                            <i class="fas fa-share-alt"></i>
+                            Share Location with Emergency Contacts
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Evacuation Centers Card -->
+            <div class="evacuation-card">
+                <div class="evacuation-header">
+                    <h2><i class="fas fa-map-signs"></i> Evacuation Centers</h2>
+                    <div class="evacuation-status" id="evacuationStatus">
+                        <i class="fas fa-circle"></i>
+                        <span>Searching...</span>
+                    </div>
+                </div>
+                
+                <div class="evacuation-content">
+                    <div id="evacuationCenters" class="evacuation-list">
+                        <div class="evacuation-item loading">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <span>Finding nearest evacuation centers...</span>
+                        </div>
+                    </div>
+                    
+                    <div class="evacuation-actions">
+                        <button id="getDirections" class="btn btn-primary" style="display: none;">
+                            <i class="fas fa-directions"></i>
+                            Get Directions to Nearest Center
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Safety Tips Card -->
+            <div class="safety-card">
+                <div class="safety-header">
+                    <h2><i class="fas fa-lightbulb"></i> Safety Guidelines</h2>
+                </div>
+                
+                <div class="safety-content">
+                    <div class="safety-tips" id="safetyTips">
+                        <div class="tip-item">
+                            <i class="fas fa-home"></i>
+                            <span>Stay indoors during severe weather conditions</span>
+                        </div>
+                        <div class="tip-item">
+                            <i class="fas fa-car"></i>
+                            <span>Avoid traveling during cloudburst warnings</span>
+                        </div>
+                        <div class="tip-item">
+                            <i class="fas fa-water"></i>
+                            <span>Stay away from water bodies and low-lying areas</span>
+                        </div>
+                        <div class="tip-item">
+                            <i class="fas fa-mobile-alt"></i>
+                            <span>Keep your mobile phone charged for emergencies</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

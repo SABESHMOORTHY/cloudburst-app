@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 1 - Location Access | Weather Alert System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .location-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.4em;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ddd;
+            transition: all 0.3s ease;
+        }
+
+        .status-indicator.success {
+            background: #28a745;
+            box-shadow: 0 0 10px rgba(40, 167, 69, 0.5);
+        }
+
+        .status-indicator.error {
+            background: #dc3545;
+            box-shadow: 0 0 10px rgba(220, 53, 69, 0.5);
+        }
+
+        .status-indicator.loading {
+            background: #ffc107;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .location-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 4px solid #4facfe;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .coordinates-display {
+            background: #e8f4f8;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .coordinates-display strong {
+            color: #2c5aa0;
+        }
+
+        .city-suggestions {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            position: absolute;
+            width: 100%;
+            z-index: 1000;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .city-suggestion {
+            padding: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.2s ease;
+        }
+
+        .city-suggestion:hover {
+            background-color: #f8f9fa;
+        }
+
+        .city-suggestion:last-child {
+            border-bottom: none;
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #c3e6cb;
+        }
+
+        .info-message {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #bee5eb;
+        }
+
+        .location-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .info-item strong {
+            color: #495057;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .testing-section {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .testing-section h3 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .location-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌍 Module 1: Location Access</h1>
+            <p>Real-Time Weather & Cloudburst Detection System</p>
+        </div>
+
+        <div class="content">
+            <!-- GPS Location Section -->
+            <div class="location-section">
+                <h2 class="section-title">
+                    <span class="status-indicator" id="gps-status"></span>
+                    📍 GPS Location Access
+                </h2>
+                <div class="location-card">
+                    <p><strong>Status:</strong> <span id="location-status">Ready to request location</span></p>
+                    <button class="btn" id="get-location-btn" onclick="requestLocation()">
+                        🛰️ Get My Location
+                    </button>
+                    <button class="btn" id="watch-location-btn" onclick="startLocationTracking()" style="display: none;">
+                        🔄 Start Continuous Tracking
+                    </button>
+                    <button class="btn" id="stop-tracking-btn" onclick="stopLocationTracking()" style="display: none;">
+                        ⏹️ Stop Tracking
+                    </button>
+                    
+                    <div id="location-result" style="display: none;">
+                        <div class="coordinates-display">
+                            <strong>Coordinates:</strong> <span id="coordinates-text"></span><br>
+                            <strong>Accuracy:</strong> <span id="accuracy-text"></span><br>
+                            <strong>Location:</strong> <span id="location-name"></span>
+                        </div>
+                        <div class="location-info">
+                            <div class="info-item">
+                                <strong>Latitude</strong>
+                                <span id="latitude-display"></span>
+                            </div>
+                            <div class="info-item">
+                                <strong>Longitude</strong>
+                                <span id="longitude-display"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manual City Input Section -->
+            <div class="location-section">
+                <h2 class="section-title">
+                    <span class="status-indicator" id="manual-status"></span>
+                    🏙️ Manual City Input
+                </h2>
+                <div class="location-card">
+                    <div class="input-group">
+                        <label for="city-search">Search for a city:</label>
+                        <div class="search-container">
+                            <input type="text" id="city-search" placeholder="Type city name..." autocomplete="off">
+                            <div id="city-suggestions" class="city-suggestions" style="display: none;"></div>
+                        </div>
+                    </div>
+                    <button class="btn" onclick="searchCities()">🔍 Search Cities</button>
+                    
+                    <div id="manual-result" style="display: none;">
+                        <div class="coordinates-display">
+                            <strong>Selected Location:</strong> <span id="selected-location"></span><br>
+                            <strong>Coordinates:</strong> <span id="manual-coordinates"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Section -->
+            <div id="messages-container"></div>
+
+            <!-- Testing Section -->
+            <div class="testing-section">
+                <h3>🧪 Testing & Validation</h3>
+                <p><strong>Module 1 Requirements Check:</strong></p>
+                <ul id="requirements-checklist">
+                    <li id="req-location-prompt">✅ Location permission prompt</li>
+                    <li id="req-gps-tracking">⏳ GPS coordinate fetching</li>
+                    <li id="req-manual-input">⏳ Manual city input fallback</li>
+                    <li id="req-coordinates-display">⏳ Coordinates display</li>
+                    <li id="req-error-handling">⏳ Error handling</li>
+                    <li id="req-continuous-tracking">⏳ Continuous location tracking</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let watchId = null;
+        let isTracking = false;
+
+        // Show message function
+        function showMessage(message, type = 'info') {
+            const container = document.getElementById('messages-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `${type}-message`;
+            messageDiv.textContent = message;
+            container.appendChild(messageDiv);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.parentNode.removeChild(messageDiv);
+                }
+            }, 5000);
+        }
+
+        // Update status indicator
+        function updateStatus(elementId, status) {
+            const indicator = document.getElementById(elementId);
+            indicator.className = `status-indicator ${status}`;
+        }
+
+        // Update requirement checklist
+        function updateRequirement(reqId, status) {
+            const req = document.getElementById(reqId);
+            if (status === 'completed') {
+                req.innerHTML = req.innerHTML.replace('⏳', '✅');
+            } else if (status === 'error') {
+                req.innerHTML = req.innerHTML.replace('⏳', '❌');
+            }
+        }
+
+        // Request user location
+        function requestLocation() {
+            if (!navigator.geolocation) {
+                showMessage('Geolocation is not supported by this browser', 'error');
+                updateStatus('gps-status', 'error');
+                updateRequirement('req-gps-tracking', 'error');
+                return;
+            }
+
+            updateStatus('gps-status', 'loading');
+            document.getElementById('location-status').textContent = 'Requesting location permission...';
+            document.getElementById('get-location-btn').disabled = true;
+
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 60000
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                handleLocationSuccess,
+                handleLocationError,
+                options
+            );
+
+            updateRequirement('req-location-prompt', 'completed');
+        }
+
+        // Handle successful location retrieval
+        function handleLocationSuccess(position) {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            const accuracy = position.coords.accuracy;
+
+            updateStatus('gps-status', 'success');
+            document.getElementById('location-status').textContent = 'Location retrieved successfully!';
+            document.getElementById('get-location-btn').disabled = false;
+            
+            // Show tracking buttons
+            document.getElementById('watch-location-btn').style.display = 'inline-block';
+            
+            // Display coordinates
+            document.getElementById('coordinates-text').textContent = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+            document.getElementById('accuracy-text').textContent = `±${accuracy.toFixed(0)} meters`;
+            document.getElementById('latitude-display').textContent = lat.toFixed(6);
+            document.getElementById('longitude-display').textContent = lon.toFixed(6);
+            document.getElementById('location-result').style.display = 'block';
+
+            // Get location name
+            reverseGeocode(lat, lon);
+
+            showMessage(`Location found: ${lat.toFixed(4)}, ${lon.toFixed(4)} (±${accuracy.toFixed(0)}m)`, 'success');
+            updateRequirement('req-gps-tracking', 'completed');
+            updateRequirement('req-coordinates-display', 'completed');
+        }
+
+        // Handle location errors
+        function handleLocationError(error) {
+            updateStatus('gps-status', 'error');
+            document.getElementById('get-location-btn').disabled = false;
+            
+            let errorMessage = '';
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    errorMessage = 'Location access denied by user';
+                    document.getElementById('location-status').textContent = 'Permission denied - please use manual input';
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    errorMessage = 'Location information unavailable';
+                    document.getElementById('location-status').textContent = 'Location unavailable - please use manual input';
+                    break;
+                case error.TIMEOUT:
+                    errorMessage = 'Location request timed out';
+                    document.getElementById('location-status').textContent = 'Request timed out - please try again';
+                    break;
+                default:
+                    errorMessage = 'Unknown location error';
+                    document.getElementById('location-status').textContent = 'Unknown error - please use manual input';
+                    break;
+            }
+            
+            showMessage(errorMessage, 'error');
+            updateRequirement('req-error-handling', 'completed');
+        }
+
+        // Start continuous location tracking
+        function startLocationTracking() {
+            if (!navigator.geolocation) {
+                showMessage('Geolocation not supported', 'error');
+                return;
+            }
+
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 10000
+            };
+
+            watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    handleLocationSuccess(position);
+                    if (!isTracking) {
+                        showMessage('Continuous location tracking started', 'success');
+                        isTracking = true;
+                        document.getElementById('watch-location-btn').style.display = 'none';
+                        document.getElementById('stop-tracking-btn').style.display = 'inline-block';
+                        updateRequirement('req-continuous-tracking', 'completed');
+                    }
+                },
+                handleLocationError,
+                options
+            );
+        }
+
+        // Stop location tracking
+        function stopLocationTracking() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+                isTracking = false;
+                document.getElementById('watch-location-btn').style.display = 'inline-block';
+                document.getElementById('stop-tracking-btn').style.display = 'none';
+                showMessage('Location tracking stopped', 'info');
+            }
+        }
+
+        // Reverse geocode coordinates to location name
+        async function reverseGeocode(lat, lon) {
+            try {
+                const response = await fetch(`/api/location/reverse?lat=${lat}&lon=${lon}`);
+                const data = await response.json();
+                
+                if (data.location) {
+                    document.getElementById('location-name').textContent = data.location.display_name;
+                } else {
+                    document.getElementById('location-name').textContent = 'Unknown location';
+                }
+            } catch (error) {
+                console.error('Reverse geocoding error:', error);
+                document.getElementById('location-name').textContent = 'Location name unavailable';
+            }
+        }
+
+        // Search cities with autocomplete
+        let searchTimeout;
+        document.getElementById('city-search').addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const query = this.value.trim();
+            
+            if (query.length < 2) {
+                document.getElementById('city-suggestions').style.display = 'none';
+                return;
+            }
+            
+            searchTimeout = setTimeout(() => {
+                searchCitiesAutocomplete(query);
+            }, 300);
+        });
+
+        // Search cities for autocomplete
+        async function searchCitiesAutocomplete(query) {
+            try {
+                updateStatus('manual-status', 'loading');
+                const response = await fetch(`/api/location/search?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+                
+                if (data.cities && data.cities.length > 0) {
+                    displayCitySuggestions(data.cities);
+                    updateStatus('manual-status', 'success');
+                } else {
+                    document.getElementById('city-suggestions').style.display = 'none';
+                    updateStatus('manual-status', 'error');
+                }
+            } catch (error) {
+                console.error('City search error:', error);
+                showMessage('City search failed', 'error');
+                updateStatus('manual-status', 'error');
+            }
+        }
+
+        // Display city suggestions
+        function displayCitySuggestions(cities) {
+            const container = document.getElementById('city-suggestions');
+            container.innerHTML = '';
+            
+            cities.forEach(city => {
+                const suggestion = document.createElement('div');
+                suggestion.className = 'city-suggestion';
+                suggestion.textContent = city.display_name;
+                suggestion.onclick = () => selectCity(city);
+                container.appendChild(suggestion);
+            });
+            
+            container.style.display = 'block';
+            updateRequirement('req-manual-input', 'completed');
+        }
+
+        // Select a city from suggestions
+        function selectCity(city) {
+            document.getElementById('city-search').value = city.display_name;
+            document.getElementById('city-suggestions').style.display = 'none';
+            
+            // Display selected location
+            document.getElementById('selected-location').textContent = city.display_name;
+            document.getElementById('manual-coordinates').textContent = `${city.lat.toFixed(6)}, ${city.lon.toFixed(6)}`;
+            document.getElementById('manual-result').style.display = 'block';
+            
+            updateStatus('manual-status', 'success');
+            showMessage(`Selected: ${city.display_name}`, 'success');
+        }
+
+        // Manual search button
+        function searchCities() {
+            const query = document.getElementById('city-search').value.trim();
+            if (query) {
+                searchCitiesAutocomplete(query);
+            }
+        }
+
+        // Hide suggestions when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.search-container')) {
+                document.getElementById('city-suggestions').style.display = 'none';
+            }
+        });
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            showMessage('Module 1 - Location Access initialized. Test GPS and manual input features.', 'info');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual Weather Input - Weather Prediction App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <nav class="navbar">
+            <div class="nav-content">
+                <div class="nav-brand">
+                    <i class="fas fa-cloud-rain"></i>
+                    <span>Weather Prediction & CloudBurst Detection</span>
+                </div>
+                <div class="nav-controls">
+                    <button class="nav-btn active">
+                        <i class="fas fa-keyboard"></i>
+                        Manual Weather Input
+                    </button>
+                    <button class="nav-btn" onclick="window.location.href='/'">
+                        <i class="fas fa-satellite"></i>
+                        Live Weather
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Manual Input Form -->
+        <main class="manual-input-container">
+            <div class="input-card">
+                <div class="input-header">
+                    <h2><i class="fas fa-keyboard"></i> Manual Weather Data Input</h2>
+                    <p>Enter weather parameters to test the prediction system</p>
+                </div>
+                
+                <form id="manualWeatherForm" class="weather-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="temperature">
+                                <i class="fas fa-thermometer-half"></i>
+                                Temperature (°C)
+                            </label>
+                            <input type="number" id="temperature" name="temperature" step="0.1" required>
+                            <small>Range: -50°C to 60°C</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="humidity">
+                                <i class="fas fa-tint"></i>
+                                Humidity (%)
+                            </label>
+                            <input type="number" id="humidity" name="humidity" min="0" max="100" required>
+                            <small>Range: 0% to 100%</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="pressure">
+                                <i class="fas fa-gauge"></i>
+                                Pressure (hPa)
+                            </label>
+                            <input type="number" id="pressure" name="pressure" min="900" max="1100" required>
+                            <small>Range: 900 to 1100 hPa</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="windSpeed">
+                                <i class="fas fa-wind"></i>
+                                Wind Speed (m/s)
+                            </label>
+                            <input type="number" id="windSpeed" name="windSpeed" min="0" step="0.1" required>
+                            <small>Range: 0 to 50 m/s</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="visibility">
+                                <i class="fas fa-eye"></i>
+                                Visibility (km)
+                            </label>
+                            <input type="number" id="visibility" name="visibility" min="0" step="0.1" required>
+                            <small>Range: 0 to 50 km</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="weatherCondition">
+                                <i class="fas fa-cloud"></i>
+                                Weather Condition
+                            </label>
+                            <select id="weatherCondition" name="weatherCondition" required>
+                                <option value="">Select condition</option>
+                                <option value="Clear">Clear Sky</option>
+                                <option value="Clouds">Cloudy</option>
+                                <option value="Rain">Rain</option>
+                                <option value="Thunderstorm">Thunderstorm</option>
+                                <option value="Snow">Snow</option>
+                                <option value="Mist">Mist/Fog</option>
+                                <option value="Haze">Haze</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="loadPresetData('normal')">
+                            <i class="fas fa-sun"></i>
+                            Load Normal Weather
+                        </button>
+                        <button type="button" class="btn btn-warning" onclick="loadPresetData('cloudburst')">
+                            <i class="fas fa-cloud-rain"></i>
+                            Load CloudBurst Data
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-brain"></i>
+                            Analyze Weather
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Prediction Results -->
+            <div class="results-card" id="resultsCard" style="display: none;">
+                <div class="results-header">
+                    <h2><i class="fas fa-chart-line"></i> Prediction Results</h2>
+                </div>
+                
+                <div class="results-content">
+                    <div class="prediction-main">
+                        <div class="weather-prediction" id="weatherPrediction">
+                            <div class="prediction-icon">
+                                <i class="fas fa-question"></i>
+                            </div>
+                            <div class="prediction-text">
+                                <h3 id="predictionTitle">Analyzing...</h3>
+                                <p id="predictionDescription">Processing weather data...</p>
+                            </div>
+                        </div>
+                        
+                        <div class="confidence-meter">
+                            <div class="confidence-label">Confidence Level</div>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" id="confidenceFill"></div>
+                            </div>
+                            <div class="confidence-value" id="confidenceValue">--</div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-details">
+                        <h4>Analysis Breakdown</h4>
+                        <div class="analysis-grid" id="analysisGrid">
+                            <!-- Analysis details will be populated here -->
+                        </div>
+                    </div>
+
+                    <div class="recommendations" id="recommendations">
+                        <!-- Recommendations will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/manual_input.js') }}"></script>
+</body>
+</html>

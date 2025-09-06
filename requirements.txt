@@ -1,0 +1,8 @@
+scikit-learn
+streamlit
+flask
+flask-socketio
+requests
+geopy
+python-dotenv
+twilio
